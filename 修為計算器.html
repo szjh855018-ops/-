@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>修為計算器</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f2f2f2; margin:0; padding:0; }
+  .container { width: 100%; max-width: 480px; margin: 0 auto; padding: 16px; background: rgba(255,255,255,0.95); border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  h1 { text-align: center; font-size: 1.5em; margin-bottom: 16px; }
+  label { display: flex; flex-direction: column; margin-bottom: 12px; }
+  input { padding: 10px; border-radius: 8px; border: 1px solid #ccc; margin-top: 4px; font-size: 1em; }
+  button { padding: 10px 14px; margin-top: 4px; border-radius: 8px; border: none; background: #ddd; cursor: pointer; font-size: 1em; }
+  button:hover { background: #ccc; }
+  .section { padding: 14px; border: 1px solid #ccc; border-radius: 12px; margin-bottom: 12px; background: #f9f9f9; }
+  .flex-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .small { font-size: 0.9em; color: #555; }
+  @media (max-width: 480px) {
+    body { padding: 8px; }
+    input, button { font-size: 1em; }
+    .section { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>修為計算器</h1>
+
+  <label>目標修為
+    <input type="number" id="target" value="0">
+  </label>
+  <label>每秒修為
+    <input type="number" step="0.01" id="perSecond" value="0">
+  </label>
+  <label>目前修為
+    <input type="number" id="currentValue" value="0">
+  </label>
+  <label>原有戰力
+    <input type="number" id="power" value="0">
+    <span class="small" id="attackPower">打人戰力: 0</span>
+  </label>
+
+  <div class="section">
+    <h2>需要時間</h2>
+    <div id="timeOutput">秒數: 0 秒<br>分鐘: 0 分鐘<br>時分秒: 0 小時 0 分 0 秒<br>剩餘修為: 0<br>以目前速度還需: 0</div>
+  </div>
+
+  <div class="section">
+    <h2>幾小時能獲得多少修為</h2>
+    <label>小時數
+      <input type="number" step="0.1" id="hoursInput" value="0">
+    </label>
+    <div class="flex-wrap" id="presetButtons"></div>
+    <div id="hoursOutput">可獲得修為: 0<br>占目標比例: 0%<br>若從目前值開始完成比率: 0%</div>
+  </div>
+
+  <button id="resetBtn">還原預設</button>
+</div>
+
+<script>
+const targetInput = document.getElementById('target');
+const perSecondInput = document.getElementById('perSecond');
+const currentValueInput = document.getElementById('currentValue');
+const powerInput = document.getElementById('power');
+const hoursInput = document.getElementById('hoursInput');
+const timeOutput = document.getElementById('timeOutput');
+const hoursOutput = document.getElementById('hoursOutput');
+const attackPowerSpan = document.getElementById('attackPower');
+const resetBtn = document.getElementById('resetBtn');
+const presetButtonsDiv = document.getElementById('presetButtons');
+
+const presetHours = [0.5, 1, 2, 3, 4, 8, 24];
+
+presetHours.forEach(h => {
+  const btn = document.createElement('button');
+  btn.textContent = h + ' 小時';
+  btn.onclick = () => { hoursInput.value = h; updateOutputs(); };
+  presetButtonsDiv.appendChild(btn);
+});
+
+function formatHMS(sec){
+  if (!isFinite(sec)) return '—';
+  const s = Math.floor(sec);
+  const hours = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  return `${hours} 小時 ${mins} 分 ${secs} 秒`;
+}
+
+function updateOutputs(){
+  const target = Number(targetInput.value) || 0;
+  const perSecond = Number(perSecondInput.value) || 0;
+  const current = Number(currentValueInput.value) || 0;
+  const power = Number(powerInput.value) || 0;
+  const hours = Number(hoursInput.value) || 0;
+
+  const attackPower = power ? (power*1.05/0.95).toFixed(2) : 0;
+  attackPowerSpan.textContent = '打人戰力: ' + attackPower;
+
+  const remaining = Math.max(0, target - current);
+  const timeSec = perSecond > 0 ? remaining / perSecond : 0;
+  timeOutput.innerHTML = `秒數: ${timeSec.toFixed(2)} 秒<br>分鐘: ${(timeSec/60).toFixed(2)} 分鐘<br>時分秒: ${formatHMS(timeSec)}<br>剩餘修為: ${remaining}<br>以目前速度還需: ${formatHMS(timeSec)}`;
+
+  const gained = perSecond * hours * 3600;
+  const percentTarget = target>0 ? Math.min(100, gained/target*100).toFixed(2) : 0;
+  const percentWithCurrent = target>0 ? Math.min(100,(current+gained)/target*100).toFixed(2) : 0;
+  hoursOutput.innerHTML = `可獲得修為: ${Math.floor(gained)}<br>占目標比例: ${percentTarget}%<br>若從目前值開始完成比率: ${percentWithCurrent}%`;
+}
+
+[targetInput, perSecondInput, currentValueInput, powerInput, hoursInput].forEach(el => el.addEventListener('input', updateOutputs));
+resetBtn.onclick = () => {
+  targetInput.value = 0;
+  perSecondInput.value = 0;
+  currentValueInput.value = 0;
+  powerInput.value = 0;
+  hoursInput.value = 0;
+  updateOutputs();
+};
+updateOutputs();
+</script>
+</body>
+</html>
